@@ -68,11 +68,44 @@ jobs:
 
       - name: Build debug APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: ./gradlew assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build-debug.log"
 
       - name: Build release APK (unsigned)
         working-directory: ${{ env.PROJECT_DIR }}
-        run: ./gradlew assembleRelease --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --console=plain 2>&1 | tee "$GITHUB_WORKSPACE/build-release.log"
+
+      - name: Show build errors (only on failure)
+        if: failure()
+        run: |
+          {
+            echo "## Build errors"
+            echo '```'
+            for f in build-debug.log build-release.log; do
+              [ -f "$f" ] || continue
+              grep -E "^e: |^w: .*error|What went wrong|^> |error:|FAILED" "$f" | sed 's#file:///home/runner/work/app-build/app-build/_extracted/SubtitleEditorApp/##' | head -60
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for f in build-debug.log build-release.log; do
+            [ -f "$f" ] || continue
+            grep -E "^e: " "$f" | sed 's#file:///home/runner/work/app-build/app-build/_extracted/SubtitleEditorApp/##' | while read -r line; do
+              echo "::error::$line"
+            done
+          done
+
+      - name: Upload build logs (only on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build-debug.log
+            build-release.log
+          if-no-files-found: ignore
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
