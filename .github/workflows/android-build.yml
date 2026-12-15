@@ -103,6 +103,67 @@ jobs:
           print("Generated %d placeholder icons" % len(missing))
           PY
 
+      # DriveBackupScreen.kt calls PrimaryButton(...) but no file in the ZIP defines it
+      # (Kotlin: "Unresolved reference 'PrimaryButton'"). Add a simple one, only if it is missing.
+      - name: Add missing PrimaryButton composable
+        run: |
+          if grep -rqE "fun +PrimaryButton *\(" "$PROJECT_DIR" --include=*.kt; then
+            echo "PrimaryButton already defined, nothing to do."
+          else
+            DIR="$PROJECT_DIR/app/src/main/java/com/music/bitchord/ui/screens"
+            mkdir -p "$DIR"
+            cat > "$DIR/PrimaryButton.kt" << 'KT'
+          package com.music.bitchord.ui.screens
+
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.layout.Box
+          import androidx.compose.foundation.layout.fillMaxWidth
+          import androidx.compose.foundation.layout.height
+          import androidx.compose.foundation.shape.CircleShape
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.Text
+          import androidx.compose.runtime.Composable
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.draw.alpha
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.style.TextAlign
+          import androidx.compose.ui.unit.dp
+
+          /** Full-width capsule button (stand-in for the missing project helper). */
+          @Composable
+          internal fun PrimaryButton(
+              text: String,
+              enabled: Boolean = true,
+              onClick: () -> Unit,
+              modifier: Modifier = Modifier,
+          ) {
+              Box(
+                  modifier = modifier
+                      .fillMaxWidth()
+                      .height(52.dp)
+                      .alpha(if (enabled) 1f else 0.4f)
+                      .clip(CircleShape)
+                      .background(MaterialTheme.colorScheme.primary)
+                      .clickable(enabled = enabled, onClick = onClick),
+                  contentAlignment = Alignment.Center,
+              ) {
+                  Text(
+                      text = text,
+                      color = MaterialTheme.colorScheme.onPrimary,
+                      style = MaterialTheme.typography.titleMedium,
+                      fontWeight = FontWeight.W700,
+                      textAlign = TextAlign.Center,
+                      maxLines = 1,
+                  )
+              }
+          }
+          KT
+            echo "Added PrimaryButton.kt"
+          fi
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
@@ -210,6 +271,67 @@ jobs:
               open(os.path.join(out, name + ".xml"), "w").write(body + "</vector>\n")
           print("Generated %d placeholder icons" % len(missing))
           PY
+
+      # DriveBackupScreen.kt calls PrimaryButton(...) but no file in the ZIP defines it
+      # (Kotlin: "Unresolved reference 'PrimaryButton'"). Add a simple one, only if it is missing.
+      - name: Add missing PrimaryButton composable
+        run: |
+          if grep -rqE "fun +PrimaryButton *\(" "$PROJECT_DIR" --include=*.kt; then
+            echo "PrimaryButton already defined, nothing to do."
+          else
+            DIR="$PROJECT_DIR/app/src/main/java/com/music/bitchord/ui/screens"
+            mkdir -p "$DIR"
+            cat > "$DIR/PrimaryButton.kt" << 'KT'
+          package com.music.bitchord.ui.screens
+
+          import androidx.compose.foundation.background
+          import androidx.compose.foundation.clickable
+          import androidx.compose.foundation.layout.Box
+          import androidx.compose.foundation.layout.fillMaxWidth
+          import androidx.compose.foundation.layout.height
+          import androidx.compose.foundation.shape.CircleShape
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.Text
+          import androidx.compose.runtime.Composable
+          import androidx.compose.ui.Alignment
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.draw.alpha
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.text.style.TextAlign
+          import androidx.compose.ui.unit.dp
+
+          /** Full-width capsule button (stand-in for the missing project helper). */
+          @Composable
+          internal fun PrimaryButton(
+              text: String,
+              enabled: Boolean = true,
+              onClick: () -> Unit,
+              modifier: Modifier = Modifier,
+          ) {
+              Box(
+                  modifier = modifier
+                      .fillMaxWidth()
+                      .height(52.dp)
+                      .alpha(if (enabled) 1f else 0.4f)
+                      .clip(CircleShape)
+                      .background(MaterialTheme.colorScheme.primary)
+                      .clickable(enabled = enabled, onClick = onClick),
+                  contentAlignment = Alignment.Center,
+              ) {
+                  Text(
+                      text = text,
+                      color = MaterialTheme.colorScheme.onPrimary,
+                      style = MaterialTheme.typography.titleMedium,
+                      fontWeight = FontWeight.W700,
+                      textAlign = TextAlign.Center,
+                      maxLines = 1,
+                  )
+              }
+          }
+          KT
+            echo "Added PrimaryButton.kt"
+          fi
 
       - uses: gradle/actions/setup-gradle@v4
         with:
