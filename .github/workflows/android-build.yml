@@ -65,13 +65,65 @@ jobs:
           echo "Installing platform: $PLAT"
           "$SDKM" "cmake;3.22.1" "$PLAT" "build-tools;36.0.0"
 
+      # The ZIP is missing the launcher-icon image files (res/mipmap-*dpi/*.png|webp),
+      # which breaks AAPT. This generates simple placeholder icons ONLY for the
+      # missing ones. To get your real icons, add the original image files to the
+      # project's res/mipmap-* folders; real files are never overwritten.
+      - name: Generate placeholder launcher icons
+        run: |
+          python3 - << 'PY'
+          import os, re, glob
+          root = os.environ["PROJECT_DIR"]
+          res = os.path.join(root, "app", "src", "main", "res")
+          have = set()
+          for d in glob.glob(os.path.join(res, "mipmap-*")):
+              for f in os.listdir(d):
+                  have.add(os.path.splitext(f)[0])
+          refs = set()
+          for x in glob.glob(os.path.join(res, "mipmap-anydpi*", "*.xml")):
+              refs |= set(re.findall(r"@mipmap/([A-Za-z0-9_]+)", open(x, errors="ignore").read()))
+          missing = sorted(refs - have)
+          out = os.path.join(res, "mipmap-anydpi")
+          os.makedirs(out, exist_ok=True)
+          HEAD = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+                  '    android:width="108dp" android:height="108dp"\n'
+                  '    android:viewportWidth="108" android:viewportHeight="108">\n')
+          NOTE = ('    <path android:fillColor="%s" android:pathData="M56,32h4v34h-4z"/>\n'
+                  '    <path android:fillColor="%s" android:pathData="M44,68a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z"/>\n'
+                  '    <path android:fillColor="%s" android:pathData="M60,32L74,39L74,47L60,40z"/>\n')
+          for name in missing:
+              if name.endswith("_background"):
+                  body = HEAD + '    <path android:fillColor="#0F1B2D" android:pathData="M0,0h108v108h-108z"/>\n'
+              elif name.endswith("monochrome"):
+                  body = HEAD + NOTE % ("#000000", "#000000", "#000000")
+              else:
+                  body = HEAD + NOTE % ("#4FC3F7", "#4FC3F7", "#4FC3F7")
+              open(os.path.join(out, name + ".xml"), "w").write(body + "</vector>\n")
+          print("Generated %d placeholder icons" % len(missing))
+          PY
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
 
       - name: Build prod debug APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle :app:assembleProdDebug --stacktrace
+        run: gradle :app:assembleProdDebug --console=plain 2>&1 | tee "$RUNNER_TEMP/build-debug.log"
+
+      - name: Show the real error
+        if: failure()
+        run: |
+          echo "=============== ERROR SUMMARY ==============="
+          grep -n -B2 -A25 "What went wrong" "$RUNNER_TEMP/build-debug.log" | head -80 || true
+          echo "=============== aapt / resource errors ==============="
+          grep -n -iE "error:|AAPT|resource .* not found|failed linking" "$RUNNER_TEMP/build-debug.log" | head -40 || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-debug-log
+          path: ${{ runner.temp }}/build-debug.log
 
       - uses: actions/upload-artifact@v4
         with:
@@ -121,6 +173,44 @@ jobs:
           echo "Installing platform: $PLAT"
           "$SDKM" "cmake;3.22.1" "$PLAT" "build-tools;36.0.0"
 
+      # The ZIP is missing the launcher-icon image files (res/mipmap-*dpi/*.png|webp),
+      # which breaks AAPT. This generates simple placeholder icons ONLY for the
+      # missing ones. To get your real icons, add the original image files to the
+      # project's res/mipmap-* folders; real files are never overwritten.
+      - name: Generate placeholder launcher icons
+        run: |
+          python3 - << 'PY'
+          import os, re, glob
+          root = os.environ["PROJECT_DIR"]
+          res = os.path.join(root, "app", "src", "main", "res")
+          have = set()
+          for d in glob.glob(os.path.join(res, "mipmap-*")):
+              for f in os.listdir(d):
+                  have.add(os.path.splitext(f)[0])
+          refs = set()
+          for x in glob.glob(os.path.join(res, "mipmap-anydpi*", "*.xml")):
+              refs |= set(re.findall(r"@mipmap/([A-Za-z0-9_]+)", open(x, errors="ignore").read()))
+          missing = sorted(refs - have)
+          out = os.path.join(res, "mipmap-anydpi")
+          os.makedirs(out, exist_ok=True)
+          HEAD = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<vector xmlns:android="http://schemas.android.com/apk/res/android"\n'
+                  '    android:width="108dp" android:height="108dp"\n'
+                  '    android:viewportWidth="108" android:viewportHeight="108">\n')
+          NOTE = ('    <path android:fillColor="%s" android:pathData="M56,32h4v34h-4z"/>\n'
+                  '    <path android:fillColor="%s" android:pathData="M44,68a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z"/>\n'
+                  '    <path android:fillColor="%s" android:pathData="M60,32L74,39L74,47L60,40z"/>\n')
+          for name in missing:
+              if name.endswith("_background"):
+                  body = HEAD + '    <path android:fillColor="#0F1B2D" android:pathData="M0,0h108v108h-108z"/>\n'
+              elif name.endswith("monochrome"):
+                  body = HEAD + NOTE % ("#000000", "#000000", "#000000")
+              else:
+                  body = HEAD + NOTE % ("#4FC3F7", "#4FC3F7", "#4FC3F7")
+              open(os.path.join(out, name + ".xml"), "w").write(body + "</vector>\n")
+          print("Generated %d placeholder icons" % len(missing))
+          PY
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.11.1
@@ -146,7 +236,19 @@ jobs:
 
       - name: Build prod release APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: gradle :app:assembleProdRelease --stacktrace
+        run: gradle :app:assembleProdRelease --console=plain 2>&1 | tee "$RUNNER_TEMP/build-release.log"
+
+      - name: Show the real error
+        if: failure()
+        run: |
+          echo "=============== ERROR SUMMARY ==============="
+          grep -n -B2 -A25 "What went wrong" "$RUNNER_TEMP/build-release.log" | head -80 || true
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-release-log
+          path: ${{ runner.temp }}/build-release.log
 
       - uses: actions/upload-artifact@v4
         with:
