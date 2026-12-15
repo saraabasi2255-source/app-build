@@ -55,7 +55,15 @@ jobs:
           if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
           echo "Using sdkmanager: $SDKM"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "cmake;3.22.1" "platforms;android-37" "build-tools;36.0.0"
+          # Android 37 may be published as android-37, android-37.0, etc. Find the real name.
+          "$SDKM" --list 2>/dev/null | grep -E "platforms;android-3[67]" | sort -u || true
+          PLAT=$("$SDKM" --list 2>/dev/null | grep -oE "platforms;android-37[^ |]*" | sort -u | head -n 1)
+          if [ -z "$PLAT" ]; then
+            echo "::error::No platforms;android-37* package found in sdkmanager list"
+            exit 1
+          fi
+          echo "Installing platform: $PLAT"
+          "$SDKM" "cmake;3.22.1" "$PLAT" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -103,7 +111,15 @@ jobs:
           if [ ! -x "$SDKM" ]; then SDKM="$(command -v sdkmanager)"; fi
           echo "Using sdkmanager: $SDKM"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "cmake;3.22.1" "platforms;android-37" "build-tools;36.0.0"
+          # Android 37 may be published as android-37, android-37.0, etc. Find the real name.
+          "$SDKM" --list 2>/dev/null | grep -E "platforms;android-3[67]" | sort -u || true
+          PLAT=$("$SDKM" --list 2>/dev/null | grep -oE "platforms;android-37[^ |]*" | sort -u | head -n 1)
+          if [ -z "$PLAT" ]; then
+            echo "::error::No platforms;android-37* package found in sdkmanager list"
+            exit 1
+          fi
+          echo "Installing platform: $PLAT"
+          "$SDKM" "cmake;3.22.1" "$PLAT" "build-tools;36.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
